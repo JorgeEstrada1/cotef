@@ -83,7 +83,12 @@ export function PuntoDeVenta({
       precio_unitario: l.precioUnitario,
       descuento: l.descuento,
     }));
-    const items = itemsConTitulo.map(({ titulo: _titulo, ...resto }) => resto);
+    const items = itemsConTitulo.map((i) => ({
+      producto_id: i.producto_id,
+      cantidad: i.cantidad,
+      precio_unitario: i.precio_unitario,
+      descuento: i.descuento,
+    }));
 
     const datosTicket: DatosTicket = {
       numero: null,

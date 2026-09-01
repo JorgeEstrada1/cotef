@@ -132,6 +132,46 @@ create policy movimientos_inventario_lectura on movimientos_inventario
   for select to authenticated using (es_personal());
 
 -- ------------------------------------------------------------
+-- Permisos de tabla
+-- ------------------------------------------------------------
+-- RLS filtra filas, pero sólo entra en juego si el rol tiene permiso sobre
+-- la tabla. Supabase concede por defecto todo a `anon` y `authenticated`;
+-- acá lo revocamos y damos únicamente lo que cada rol necesita, para que el
+-- permiso quede escrito y no dependa de un default del proveedor.
+
+revoke all on all tables in schema public from anon, authenticated;
+revoke all on all sequences in schema public from anon, authenticated;
+
+grant usage on schema public to anon, authenticated;
+
+-- Nadie sin sesión toca nada. El catálogo público llega en la Fase 3, con
+-- su propia vista de sólo lectura.
+-- (a `anon` no se le concede ninguna tabla)
+
+-- Lectura: las políticas de arriba deciden qué filas ve cada rol.
+grant select on
+  perfiles, configuracion, categorias, proveedores, productos,
+  compras, compra_items, clientes, cajas, movimientos_caja,
+  ventas, venta_items, venta_pagos, movimientos_inventario
+to authenticated;
+
+-- Escritura directa: sólo donde hay una política que la acote.
+grant insert, update on perfiles to authenticated;
+grant update on configuracion to authenticated;
+grant insert, update, delete on categorias, proveedores, productos to authenticated;
+grant insert, update, delete on compras, compra_items to authenticated;
+grant insert, update, delete on clientes to authenticated;
+grant insert, update on cajas to authenticated;
+grant insert on movimientos_caja to authenticated;
+grant insert, update on ventas, venta_items, venta_pagos to authenticated;
+
+-- El número correlativo de venta.
+grant usage on sequence ventas_numero_seq to authenticated;
+
+-- El kardex no recibe INSERT: la única vía es registrar_movimiento_inventario(),
+-- que es SECURITY DEFINER y corre con los permisos del dueño del esquema.
+
+-- ------------------------------------------------------------
 -- Permisos de ejecución de las funciones de negocio.
 -- ------------------------------------------------------------
 revoke execute on function registrar_movimiento_inventario(uuid, text, int, uuid, uuid, text, boolean) from public;
